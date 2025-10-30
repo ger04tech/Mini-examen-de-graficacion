@@ -27,8 +27,12 @@ class _RatingScreenState extends State<RatingScreen> {
     if (_isLoading) return;
     setState(() {
       _rating = rating;
-      // Mira hacia la derecha con calificaciones altas, hacia la izquierda con bajas
-      numLook?.value = (rating / 5.0 * 100.0).clamp(0.0, 100.0);
+      // Calcula la posición de la mirada basada en la estrella seleccionada
+      if (numLook != null) {
+        // Calculamos la posición de manera proporcional
+        double lookValue = ((rating - 1) / 4) * 100; // Convierte 1-5 a 0-100
+        numLook!.value = lookValue;
+      }
     });
   }
 
@@ -46,7 +50,7 @@ class _RatingScreenState extends State<RatingScreen> {
 
     if (!mounted) return;
 
-    // Animación según ccuantas estrellas se dieron
+    // Animación según cuantas estrellas se dieron
     if (_rating >= 3) {
       trigSuccess?.fire(); // Feliz con 3+ estrellas
     } else {
@@ -62,9 +66,10 @@ class _RatingScreenState extends State<RatingScreen> {
   void initState() {
     super.initState();
     // Inicialmente el personaje mira al centro
-    Future.delayed(Duration.zero, () {
-      numLook?.value = 50.0;
-    });
+    // ⚠️ Este bloque ya NO es necesario porque movimos la inicialización a onInit
+    // Future.delayed(Duration.zero, () {
+    //   numLook?.value = 50.0;
+    // });
   }
 
   @override
@@ -103,7 +108,12 @@ class _RatingScreenState extends State<RatingScreen> {
                         'trigSuccess',
                       );
                       trigFail = controller!.findSMI<SMITrigger>('trigFail');
-                      numLook = controller!.findSMI('numLook');
+                      numLook = controller!.findSMI<SMINumber>('numLook');
+
+                      // 👇 Inicializa la mirada al centro una vez que el controlador está listo
+                      if (numLook != null) {
+                        numLook!.value = 50.0;
+                      }
                     },
                   ),
                 ),
@@ -123,10 +133,13 @@ class _RatingScreenState extends State<RatingScreen> {
                   direction: Axis.horizontal,
                   allowHalfRating: false,
                   itemCount: 5,
+                  glow: false,
                   itemPadding: const EdgeInsets.symmetric(horizontal: 4.0),
                   itemBuilder: (context, _) =>
                       const Icon(Icons.star, color: Colors.amber, size: 40),
-                  onRatingUpdate: (rating) => _onRatingChanged(rating.toInt()),
+                  onRatingUpdate: (rating) {
+                    _onRatingChanged(rating.toInt());
+                  },
                 ),
                 const SizedBox(height: 30),
 
